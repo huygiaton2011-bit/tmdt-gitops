@@ -1,0 +1,39 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: tmdt-staging
+
+labels:
+  - pairs:
+      environment: staging
+    includeSelectors: false
+
+resources:
+  - namespace.yaml
+  - sealed-secrets.yaml
+  - ../../apps/postgresql
+  - ../../apps/backend
+  - ../../apps/frontend
+  - ../../apps/ingress
+
+images:
+  - name: huygiaton204/be-tmdt
+    newTag: develop
+  - name: huygiaton204/fe-tmdt
+    newTag: develop
+
+patches:
+  - path: patches/replicas.yaml
+  - path: patches/ingress-host.yaml
+    target:
+      kind: Ingress
+      name: tmdt-ingress
+  - patch: |-
+      apiVersion: v1
+      kind: ConfigMap
+      metadata:
+        name: backend-config
+      data:
+        NODE_ENV: "production"
+        FRONTEND_URL: "https://staging.tmdt.example.com"
+        VNPAY_RETURN_URL: "https://staging.tmdt.example.com/payment/result"

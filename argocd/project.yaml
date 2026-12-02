@@ -1,0 +1,20 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: tmdt
+  namespace: argocd
+spec:
+  description: TMDT E-Commerce Platform GitOps Project
+  sourceRepos:
+    - https://github.com/huygiaton2011-bit/tmdt-gitops.git
+  destinations:
+    - namespace: tmdt-staging
+      server: https://kubernetes.default.svc
+    - namespace: tmdt-production
+      server: https://kubernetes.default.svc
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+  namespaceResourceWhitelist:
+    - group: "*"
+      kind: "*"

@@ -1,0 +1,20 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: tmdt-production
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: tmdt
+  source:
+    repoURL: https://github.com/huygiaton2011-bit/tmdt-gitops.git
+    targetRevision: main
+    path: environments/production
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: tmdt-production
+  # Production sử dụng sync thủ công để kiểm soát trước khi release
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true
