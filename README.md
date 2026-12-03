@@ -8,7 +8,7 @@ Repo GitOps cho hệ thống TMDT, triển khai trên Kubernetes bằng **ArgoCD
 |------------|--------------------------|------|---------------------------------------------------------|
 | Frontend   | `huygiaton204/fe-tmdt`   | 80   | Nginx SPA, gọi API qua prefix `/api`                    |
 | Backend    | `huygiaton204/be-tmdt`   | 5000 | Node.js/Express + Prisma (`npx prisma migrate deploy` ở initContainer), health check `/api/health` |
-| PostgreSQL | `postgres:16-alpine`     | 5432 | StatefulSet + PVC (`5Gi` staging, `20Gi` production)    |
+| PostgreSQL | `postgres:16-alpine`     | 5432 | StatefulSet + PVC (`5Gi` staging, `20Gi` production, volumeClaimTemplates + StorageClass `local-path-retain`)    |
 | Ingress    | NGINX Ingress            | 80   | `/api` -> `backend:5000`, `/` -> `frontend:80`          |
 
 ## Cấu trúc thư mục
@@ -29,8 +29,8 @@ tmdt-gitops/
 
 | Môi trường | Namespace         | Image tag | Replicas | Ingress Host                | Sync ArgoCD |
 |------------|-------------------|-----------|----------|-----------------------------|-------------|
-| staging    | `tmdt-staging`    | `develop` | 1        | `staging.tmdt.example.com`  | Tự động     |
-| production | `tmdt-production` | `latest`  | 3        | `tmdt.example.com`          | Thủ công    |
+| staging    | `tmdt-staging`    | `develop` | 1        | `staging.tmdt.local`  | Tự động     |
+| production | `tmdt-production` | `latest`  | 2        | `tmdt.local`                | Thủ công    |
 
 ## Yêu cầu
 
@@ -38,6 +38,25 @@ tmdt-gitops/
 - [ArgoCD](https://argo-cd.readthedocs.io/) cài trong namespace `argocd`
 - [Sealed Secrets controller](https://github.com/bitnami-labs/sealed-secrets) + CLI `kubeseal`
 - NGINX Ingress Controller
+
+## Chuẩn bị cluster (làm 1 lần)
+
+```bash
+# StorageClass Retain cho PostgreSQL (cluster-scoped, không qua ArgoCD)
+kubectl apply -f cluster/storageclass-retain.yaml
+
+# Repo private: thêm credential cho ArgoCD (PAT), không commit vào Git
+argocd repo add https://github.com/huygiaton2011-bit/tmdt-gitops.git --username <user> --password <PAT>
+```
+
+Truy cập qua NodePort Ingress (HTTP 30426). Thêm vào file hosts trên Windows:
+
+```text
+192.168.10.11  staging.tmdt.local tmdt.local
+```
+
+- Staging: http://staging.tmdt.local:30426
+- Production: http://tmdt.local:30426
 
 ## Kiểm tra Kustomize manifest
 
@@ -63,7 +82,7 @@ DB_PASS='<strong-password>'
     --dry-run=client -o yaml | kubeseal --format yaml
   echo "---"
   kubectl create secret generic backend-secret -n "$NS" \
-    --from-literal=DATABASE_URL="postgresql://${DB_USER}:${DB_PASS}@postgresql:5432/tmdt?schema=public" \
+    --from-literal=DATABASE_URL="postgresql://${DB_USER}:${DB_PASS}@postgresql:5432/ecommerce_db?schema=public" \
     --from-literal=JWT_ACCESS_SECRET='<jwt-access-secret>' \
     --from-literal=JWT_REFRESH_SECRET='<jwt-refresh-secret>' \
     --from-literal=CLOUDINARY_CLOUD_NAME='<cloudinary-name>' \

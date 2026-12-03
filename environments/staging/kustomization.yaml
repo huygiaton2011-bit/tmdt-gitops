@@ -35,5 +35,5 @@ patches:
         name: backend-config
       data:
         NODE_ENV: "production"
-        FRONTEND_URL: "https://staging.tmdt.example.com"
-        VNPAY_RETURN_URL: "https://staging.tmdt.example.com/payment/result"
+        FRONTEND_URL: "http://staging.tmdt.local:30426"
+        VNPAY_RETURN_URL: "http://staging.tmdt.local:30426/payment/result"

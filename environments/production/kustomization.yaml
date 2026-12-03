@@ -37,14 +37,12 @@ patches:
         name: backend-config
       data:
         NODE_ENV: "production"
-        FRONTEND_URL: "https://tmdt.example.com"
-        VNPAY_RETURN_URL: "https://tmdt.example.com/payment/result"
-  - patch: |-
-      apiVersion: v1
-      kind: PersistentVolumeClaim
-      metadata:
-        name: postgresql-data
-      spec:
-        resources:
-          requests:
-            storage: 20Gi
+        FRONTEND_URL: "http://tmdt.local:30426"
+        VNPAY_RETURN_URL: "http://tmdt.local:30426/payment/result"
+  - target:
+      kind: StatefulSet
+      name: postgresql
+    patch: |-
+      - op: replace
+        path: /spec/volumeClaimTemplates/0/spec/resources/requests/storage
+        value: 20Gi
